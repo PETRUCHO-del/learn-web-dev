@@ -1,59 +1,164 @@
-// App — корневой компонент приложения.
-//
-// ЗАДАНИЕ
-// --------
-// Перенесите свою страницу выбора даты и времени из нативного JS
-// на React. У вас уже есть:
-//   - готовая вёрстка (HTML);
-//   - готовые стили (CSS);
-//   - рабочий код на нативном JS (валидация дат, рендер календаря,
-//     обработчики кликов, выбор слота).
-//
-// Теперь нужно то же самое сделать в React.
-//
-// ЧТО НУЖНО СДЕЛАТЬ
-// ------------------
-// 1. Разбить страницу на компоненты. Как именно — решайте сами.
-//    Обычно выделяют: шапку, подвал, календарь, сетку слотов,
-//    нижнюю панель.
-//
-// 2. Перенести вёрстку из HTML в JSX. Стили оставить как есть,
-//    просто положить их в тот же проект (например, в src/styles/
-//    или рядом с компонентами).
-//
-// 3. Заменить нативное состояние (переменные + прямые манипуляции
-//    с DOM) на useState. Какие именно данные должны жить в состоянии —
-//    подумайте сами. Скорее всего: текущий месяц, выбранный день,
-//    выбранное время, массив слотов.
-//
-// 4. Рендер календаря и слотов делать через JSX и .map(),
-//    без innerHTML и querySelector.
-//
-// 5. Обработчики кликов — через onClick прямо в JSX,
-//    без addEventListener.
-//
-// 6. Функции для работы с датами, которые вы уже написали
-//    на нативном JS (построение сетки календаря, сравнение дат,
-//    проверка «не раньше сегодня»), можно переиспользовать.
-//    Они чистые — не зависят от React. Создайте файл
-//    src/utils/date.js и перенесите их туда.
-//
-//
-// ПОДСКАЗКА
-// ---------
-// Если что-то не работает или непонятно, как перевести нативный
-// код на React — вернитесь к лекции. Там разбирались все
-// основные приёмы: состояние, пропсы, рендер списков, колбэки.
-//
-// Ниже — пустой каркас. Здесь можно начать писать.
+import { useEffect, useState } from 'react';
+import Header from './components/Header.jsx';
+import Footer from './components/Footer.jsx';
+import Steps from './components/Steps.jsx';
+import CalendarGrid from './components/CalendarGrid.jsx';
+import TimeSlots from './components/TimeSlots.jsx';
+import BookingBottomBar from './components/BookingBottomBar.jsx';
+import StepDialog from './components/StepDialog.jsx';
+import { isDateSelectable, formatDate } from './utils/date.js';
+import { fetchToday, fetchSlots } from './api.js';
 
-function App() {
+function BookingScreen({ today }) {
+  // Одна дата в состоянии: смена месяца и дня не создаёт лишние запросы.
+  const [selection, setSelection] = useState({
+    day: today.getDate(), month: today.getMonth(), year: today.getFullYear()
+  });
+  const [selectedTime, setSelectedTime] = useState(null);
+  const [slotsResult, setSlotsResult] = useState(null);
+  const [dialog, setDialog] = useState(null);
+  const { day, month, year } = selection;
+
+  const selectedDate = day === null ? null : new Date(year, month, day);
+  // Пока результат не относится к текущему выбору, старые слоты не показываем.
+  const currentResult = slotsResult?.selection === selection ? slotsResult : null;
+  const slotsLoading = day !== null && currentResult === null;
+  const slots = currentResult?.slots ?? [];
+  const slotsError = currentResult?.error ?? null;
+
+  useEffect(() => {
+    if (selection.day === null) return;
+    let active = true;
+
+    async function loadSlots() {
+      try {
+        const data = await fetchSlots(selection);
+        if (!active) return;
+
+        // Проверяем дату ответа и не применяем ответы от старых запросов.
+        if (data.date.day !== selection.day ||
+            data.date.month !== selection.month ||
+            data.date.year !== selection.year) {
+          throw new Error('Сервер вернул слоты для другой даты.');
+        }
+        setSlotsResult({ selection, slots: data.slots, error: null });
+      } catch (error) {
+        if (active) {
+          setSlotsResult({ selection, slots: [], error: error.message });
+        }
+      }
+    }
+
+    loadSlots();
+    return () => { active = false; };
+  }, [selection]);
+
+  function selectDay(nextDay, nextMonth, nextYear) {
+    setSelectedTime(null);
+    setSelection({ day: nextDay, month: nextMonth, year: nextYear });
+  }
+
+  function handleDayClick(nextDay) {
+    if (!isDateSelectable(nextDay, month, year, today)) return;
+    if (nextDay !== day) selectDay(nextDay, month, year);
+  }
+
+  function handleTimeClick(time) {
+    if (!slotsLoading && !slotsError &&
+        slots.some(slot => slot.time === time && slot.available)) {
+      setSelectedTime(time);
+    }
+  }
+
+  function handleMonthChange(offset) {
+    const first = new Date(year, month + offset, 1);
+    const nextMonth = first.getMonth();
+    const nextYear = first.getFullYear();
+    const count = new Date(nextYear, nextMonth + 1, 0).getDate();
+    let firstAvailable = null;
+    for (let nextDay = 1; nextDay <= count; nextDay++) {
+      if (isDateSelectable(nextDay, nextMonth, nextYear, today)) {
+        firstAvailable = nextDay;
+        break;
+      }
+    }
+    selectDay(firstAvailable, nextMonth, nextYear);
+  }
+
+  function handleNext() {
+    if (!selectedDate || !selectedTime || slotsLoading || slotsError) return;
+    setDialog({
+      title: 'Дата и время выбраны',
+      message: formatDate(selectedDate) + ' • ' + selectedTime
+        + '. Следующий этап — контактные данные.'
+    });
+  }
+
+  function handleBack() {
+    setDialog({
+      title: 'Предыдущий этап',
+      message: 'В этой практике реализована страница выбора даты и времени.'
+    });
+  }
+
   return (
-    <div>
-      {/* Начните отсюда. Например, разметьте .page, добавьте шапку,
-            основную область, подвал. */}
-    </div>
+    <>
+      <div className="booking-grid">
+        <CalendarGrid year={year} month={month} today={today}
+          selectedDay={day} onDayClick={handleDayClick}
+          onMonthChange={handleMonthChange} />
+        <TimeSlots date={selectedDate} slots={slots} selectedTime={selectedTime}
+          loading={slotsLoading} error={slotsError} onTimeClick={handleTimeClick} />
+      </div>
+      <BookingBottomBar date={selectedDate}
+        selectedTime={slotsLoading || slotsError ? null : selectedTime}
+        onBack={handleBack} onNext={handleNext} />
+      {dialog && <StepDialog {...dialog} onClose={() => setDialog(null)} />}
+    </>
   );
 }
 
-export default App;
+export default function App() {
+  const [todayResult, setTodayResult] = useState(null);
+
+  // Сервер определяет «сегодня». Запрос выполняется один раз при открытии.
+  useEffect(() => {
+    let active = true;
+    async function loadToday() {
+      try {
+        const data = await fetchToday();
+        if (active) {
+          setTodayResult({
+            today: new Date(data.year, data.month, data.day), error: null
+          });
+        }
+      } catch (error) {
+        if (active) setTodayResult({ today: null, error: error.message });
+      }
+    }
+    loadToday();
+    return () => { active = false; };
+  }, []);
+
+  return (
+    <div className="page">
+      <Header />
+      <main className="main">
+        <Steps />
+        <p className="eyebrow">Онлайн-запись</p>
+        <h1 className="h1">Выберите дату и время</h1>
+        <p className="lead">Женская стрижка · Анна Морозова · 60 минут</p>
+        {!todayResult ? (
+          <section className="panel" role="status">Загрузка…</section>
+        ) : todayResult.error ? (
+          <section className="panel" role="alert">
+            <p className="request-error">Не удалось загрузить календарь. {todayResult.error}</p>
+          </section>
+        ) : (
+          <BookingScreen today={todayResult.today} />
+        )}
+      </main>
+      <Footer />
+    </div>
+  );
+}

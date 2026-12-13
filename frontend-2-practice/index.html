@@ -1,14 +1,98 @@
 <!DOCTYPE html>
-<html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Выбор даты и времени</title>
-    <link rel="stylesheet" href="styles.css" />
+<html lang="ru" class="document">
+  <head class="head">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Выбор даты и времени — ÉLAIRE</title>
+    <link rel="stylesheet" href="styles.css">
   </head>
-  <body>
-    <div class="page">
-      <!-- Перенесите вашу верстку. Удалите статичные данные. Подключите скрипт -->
-    </div>
+  <body class="page">
+    <header class="header">
+      <a class="brand" href="#">ÉLAIRE</a>
+      <nav class="nav" aria-label="Основная навигация">
+        <a class="nav-link" href="#">Услуги</a>
+        <a class="nav-link" href="#">Мастера</a>
+        <a class="nav-link" href="#">Отзывы</a>
+      </nav>
+      <button class="btn" type="button">Записаться</button>
+    </header>
+    <main class="main">
+      <nav class="steps" aria-label="Этапы записи">
+        <span class="step done">
+          <span class="step-num">1</span>
+          <span class="step-text">Мастер</span>
+        </span>
+        <span class="step-line"></span>
+        <span class="step done">
+          <span class="step-num">2</span>
+          <span class="step-text">Услуга</span>
+        </span>
+        <span class="step-line"></span>
+        <span class="step current">
+          <span class="step-num">3</span>
+          <span class="step-text">Дата и время</span>
+        </span>
+        <span class="step-line"></span>
+        <span class="step ">
+          <span class="step-num">4</span>
+          <span class="step-text">Контакты</span>
+        </span>
+        <span class="step-line"></span>
+        <span class="step ">
+          <span class="step-num">5</span>
+          <span class="step-text">Подтверждение</span>
+        </span>
+      </nav>
+      <p class="eyebrow">Онлайн-запись</p>
+      <h1 class="h1">Выберите дату и время</h1>
+      <p class="lead">Женская стрижка · Анна Морозова · 60 минут</p>
+      <div class="booking-grid">
+        <section class="panel calendar">
+          <h2 class="h2">Календарь</h2>
+          <div class="month">
+            <button class="arrow" type="button" aria-label="Предыдущий месяц" id="prev-month">‹</button>
+            <span class="month-title" id="month-title" aria-live="polite"></span>
+            <button class="arrow" type="button" aria-label="Следующий месяц" id="next-month">›</button>
+          </div>
+          <div class="cal-grid" id="calendar-grid"></div>
+        </section>
+        <section class="panel times">
+          <h2 class="h2" id="selected-date-title">Выберите дату</h2>
+          <p class="lead">Выберите удобное время</p>
+          <div id="time-slots"></div>
+          <div class="legend">
+            <span class="legend-item">
+              <span class="dot"></span>Свободно</span>
+            <span class="legend-item">
+              <span class="dot busy"></span>Занято</span>
+            <span class="legend-item">
+              <span class="dot active"></span>Выбрано</span>
+          </div>
+        </section>
+      </div>
+      <section class="summary-bar">
+        <div class="summary-info">
+          <p class="summary-label">Выбранная дата и время</p>
+          <p class="summary-value" id="summary-value" aria-live="polite">Выберите дату и время</p>
+        </div>
+        <div class="actions">
+          <button class="btn secondary" type="button" id="back-step">← Назад</button>
+          <button class="btn" type="button" id="next-step" disabled>Далее</button>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">
+      <span class="foot-brand">ÉLAIRE</span>
+      <span class="footer-text">Салон красоты · Ежедневно 10:00–20:00</span>
+      <span class="footer-text">© ÉLAIRE, 2026</span>
+    </footer>
+    <dialog id="step-dialog" class="step-dialog" aria-labelledby="dialog-title">
+      <h2 class="h2" id="dialog-title">Дата и время выбраны</h2>
+      <p id="dialog-message" class="lead"></p>
+      <form method="dialog">
+        <button class="btn" type="submit">Закрыть</button>
+      </form>
+    </dialog>
+    <script src="script.js"></script>
   </body>
 </html>

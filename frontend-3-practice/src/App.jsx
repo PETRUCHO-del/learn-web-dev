@@ -1,59 +1,99 @@
-// App — корневой компонент приложения.
-//
-// ЗАДАНИЕ
-// --------
-// Перенесите свою страницу выбора даты и времени из нативного JS
-// на React. У вас уже есть:
-//   - готовая вёрстка (HTML);
-//   - готовые стили (CSS);
-//   - рабочий код на нативном JS (валидация дат, рендер календаря,
-//     обработчики кликов, выбор слота).
-//
-// Теперь нужно то же самое сделать в React.
-//
-// ЧТО НУЖНО СДЕЛАТЬ
-// ------------------
-// 1. Разбить страницу на компоненты. Как именно — решайте сами.
-//    Обычно выделяют: шапку, подвал, календарь, сетку слотов,
-//    нижнюю панель.
-//
-// 2. Перенести вёрстку из HTML в JSX. Стили оставить как есть,
-//    просто положить их в тот же проект (например, в src/styles/
-//    или рядом с компонентами).
-//
-// 3. Заменить нативное состояние (переменные + прямые манипуляции
-//    с DOM) на useState. Какие именно данные должны жить в состоянии —
-//    подумайте сами. Скорее всего: текущий месяц, выбранный день,
-//    выбранное время, массив слотов.
-//
-// 4. Рендер календаря и слотов делать через JSX и .map(),
-//    без innerHTML и querySelector.
-//
-// 5. Обработчики кликов — через onClick прямо в JSX,
-//    без addEventListener.
-//
-// 6. Функции для работы с датами, которые вы уже написали
-//    на нативном JS (построение сетки календаря, сравнение дат,
-//    проверка «не раньше сегодня»), можно переиспользовать.
-//    Они чистые — не зависят от React. Создайте файл
-//    src/utils/date.js и перенесите их туда.
-//
-//
-// ПОДСКАЗКА
-// ---------
-// Если что-то не работает или непонятно, как перевести нативный
-// код на React — вернитесь к лекции. Там разбирались все
-// основные приёмы: состояние, пропсы, рендер списков, колбэки.
-//
-// Ниже — пустой каркас. Здесь можно начать писать.
+import { useState } from 'react';
+import Header from './components/Header.jsx';
+import Footer from './components/Footer.jsx';
+import Steps from './components/Steps.jsx';
+import CalendarGrid from './components/CalendarGrid.jsx';
+import TimeSlots from './components/TimeSlots.jsx';
+import BookingBottomBar from './components/BookingBottomBar.jsx';
+import StepDialog from './components/StepDialog.jsx';
+import { isDateSelectable, getSlots, formatDate } from './utils/date.js';
 
-function App() {
+export default function App() {
+  // Дата начала сеанса и пять значений, которые изменяются при кликах.
+  const [today] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  });
+  const [currentMonth, setCurrentMonth] = useState(today.getMonth());
+  const [currentYear, setCurrentYear] = useState(today.getFullYear());
+  const [selectedDay, setSelectedDay] = useState(today.getDate());
+  const [selectedTime, setSelectedTime] = useState(null);
+  const [slots, setSlots] = useState(() => getSlots(today.getDate(), today.getMonth(), today.getFullYear()));
+  const [dialog, setDialog] = useState(null);
+
+  const selectedDate = selectedDay === null
+    ? null : new Date(currentYear, currentMonth, selectedDay);
+
+  function selectDay(day, month, year) {
+    setSelectedDay(day);
+    setSelectedTime(null);
+    setSlots(day === null ? [] : getSlots(day, month, year));
+  }
+
+  function handleDayClick(day) {
+    if (!isDateSelectable(day, currentMonth, currentYear, today)) return;
+    if (day !== selectedDay) selectDay(day, currentMonth, currentYear);
+  }
+
+  function handleTimeClick(time) {
+    if (slots.some(slot => slot.time === time && slot.available)) {
+      setSelectedTime(time);
+    }
+  }
+
+  function handleMonthChange(offset) {
+    const first = new Date(currentYear, currentMonth + offset, 1);
+    const month = first.getMonth();
+    const year = first.getFullYear();
+    setCurrentMonth(month);
+    setCurrentYear(year);
+    const count = new Date(year, month + 1, 0).getDate();
+    let firstAvailable = null;
+    for (let day = 1; day <= count; day++) {
+      if (isDateSelectable(day, month, year, today)) {
+        firstAvailable = day;
+        break;
+      }
+    }
+    selectDay(firstAvailable, month, year);
+  }
+
+  function handleNext() {
+    if (!selectedDate || !selectedTime) return;
+    setDialog({
+      title: 'Дата и время выбраны',
+      message: formatDate(selectedDate) + ' • ' + selectedTime
+        + '. Следующий этап — контактные данные.'
+    });
+  }
+
+  function handleBack() {
+    setDialog({
+      title: 'Предыдущий этап',
+      message: 'В этой практике реализована страница выбора даты и времени.'
+    });
+  }
+
   return (
-    <div>
-      {/* Начните отсюда. Например, разметьте .page, добавьте шапку,
-            основную область, подвал. */}
+    <div className="page">
+      <Header />
+      <main className="main">
+        <Steps />
+        <p className="eyebrow">Онлайн-запись</p>
+        <h1 className="h1">Выберите дату и время</h1>
+        <p className="lead">Женская стрижка · Анна Морозова · 60 минут</p>
+        <div className="booking-grid">
+          <CalendarGrid year={currentYear} month={currentMonth} today={today}
+            selectedDay={selectedDay} onDayClick={handleDayClick}
+            onMonthChange={handleMonthChange} />
+          <TimeSlots date={selectedDate} slots={slots} selectedTime={selectedTime}
+            onTimeClick={handleTimeClick} />
+        </div>
+        <BookingBottomBar date={selectedDate} selectedTime={selectedTime}
+          onBack={handleBack} onNext={handleNext} />
+      </main>
+      <Footer />
+      {dialog && <StepDialog {...dialog} onClose={() => setDialog(null)} />}
     </div>
   );
 }
-
-export default App;
